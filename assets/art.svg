@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 320" width="280" height="320">
+  <!-- brilhos -->
+  <path d="M232 42c4 22 16 34 38 38-22 4-34 16-38 38-4-22-16-34-38-38 22-4 34-16 38-38Z" fill="#ffffff" opacity="0.95"/>
+  <path d="M34 86c3 15 11 23 26 26-15 3-23 11-26 26-3-15-11-23-26-26 15-3 23-11 26-26Z" fill="#ffffff" opacity="0.8"/>
+
+  <!-- sombra oval no chão -->
+  <ellipse cx="140" cy="296" rx="86" ry="12" fill="#0d5d62" opacity="0.18"/>
+
+  <!-- broto -->
+  <path d="M140 192V104" fill="none" stroke="#0b4a4d" stroke-width="10" stroke-linecap="round"/>
+  <path d="M140 154c-24-5-46-24-54-54 29 2 50 21 54 54Z" fill="#3fd3b4" stroke="#0b4a4d" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M144 142c6-27 26-44 57-46-3 29-24 48-57 46Z" fill="#ffffff" stroke="#0b4a4d" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- tigela -->
+  <path d="M48 190c5 58 36 92 92 92s87-34 92-92Z" fill="#ffffff" stroke="#0b4a4d" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M70 230c16 19 39 29 70 29 25 0 45-7 61-20" fill="none" stroke="#bdeede" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="140" cy="190" rx="92" ry="24" fill="#ffffff" stroke="#0b4a4d" stroke-width="10"/>
+  <ellipse cx="140" cy="190" rx="69" ry="14" fill="#c8f5e8" stroke="#0b4a4d" stroke-width="7"/>
+  <circle cx="116" cy="189" r="7" fill="#20b79c"/>
+  <circle cx="142" cy="193" r="5.5" fill="#0f8c78"/>
+  <circle cx="166" cy="188" r="8" fill="#7fe0c6"/>
+</svg>

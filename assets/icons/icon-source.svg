@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9af2d4"/>
+      <stop offset="0.48" stop-color="#3fd3b4"/>
+      <stop offset="1" stop-color="#159fc2"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.26" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="food" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eafff8"/>
+      <stop offset="1" stop-color="#a9f1df"/>
+    </linearGradient>
+    <linearGradient id="leafL" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0f8c78"/>
+      <stop offset="1" stop-color="#3fd3b4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <!-- estrelinhas -->
+  <path d="M792 214c8 44 32 68 76 76-44 8-68 32-76 76-8-44-32-68-76-76 44-8 68-32 76-76Z" fill="#ffffff" opacity="0.92"/>
+  <path d="M214 286c5 28 20 43 48 48-28 5-43 20-48 48-5-28-20-43-48-48 28-5 43-20 48-48Z" fill="#ffffff" opacity="0.8"/>
+  <path d="M238 704c4 22 16 34 38 38-22 4-34 16-38 38-4-22-16-34-38-38 22-4 34-16 38-38Z" fill="#ffffff" opacity="0.55"/>
+
+  <!-- broto -->
+  <path d="M512 590V344" fill="none" stroke="#0b4f50" stroke-width="30" stroke-linecap="round"/>
+  <path d="M512 470C438 456 372 398 352 310c86 4 148 62 160 160Z" fill="url(#leafL)" stroke="#0b4f50" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M524 430c18-78 78-128 164-134-10 86-70 140-164 134Z" fill="#ffffff" stroke="#0b4f50" stroke-width="24" stroke-linejoin="round"/>
+
+  <!-- tigela -->
+  <path d="M236 586c12 166 104 266 276 266s264-100 276-266Z" fill="#ffffff" stroke="#0b4f50" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M300 700c48 56 116 86 212 86 74 0 136-20 184-60" fill="none" stroke="#c9f4ea" stroke-width="22" stroke-linecap="round" opacity="0.9"/>
+  <ellipse cx="512" cy="586" rx="276" ry="70" fill="#ffffff" stroke="#0b4f50" stroke-width="30"/>
+  <ellipse cx="512" cy="586" rx="212" ry="42" fill="url(#food)" stroke="#0b4f50" stroke-width="20"/>
+  <circle cx="438" cy="582" r="20" fill="#20b79c"/>
+  <circle cx="512" cy="596" r="16" fill="#0f8c78"/>
+  <circle cx="590" cy="578" r="22" fill="#7fe0c6"/>
+  <path d="M472 574c10-10 28-10 38 0" fill="none" stroke="#0b4f50" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
+</svg>
