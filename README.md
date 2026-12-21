@@ -101,8 +101,10 @@ A Nutri funciona **localmente** (regras e o banco de alimentos do app), sem envi
 - **Metas diárias** de calorias, proteína, carboidratos, gordura e fibras (com validação). As metas alimentam resumos, sugestões, densidade e alertas. As referências de micronutrientes seguem valores diários aproximados para adultos (ex.: sódio 2.300 mg como limite).
 - **IA na nuvem (opcional):** chave sua, endpoint compatível com OpenAI Chat Completions, modelo e botão **Testar conexão**.
   - Desligada por padrão. Sem chave válida, a Nutri continua respondendo localmente.
-  - Só é acionada quando a pergunta foge das regras locais — **exceto** quando há uma foto anexada: aí a nuvem é usada para a análise visual (se ativada com chave). O contexto enviado é um resumo compacto (metas, totais e refeições de hoje, média da semana, nomes do catálogo e resumo do perfil corporal: peso, altura, idade, sexo, IMC, % de gordura estimado, medidas, gasto diário e meta sugerida). **Sem foto anexada, nenhuma imagem é enviada.** Sua chave fica só neste navegador e vai apenas ao endpoint configurado.
+  - **Roteamento:** comandos e consultas de dados (diário, resumos, metas, simulações, info de alimentos, corpo) ficam no modo local. **Perguntas abertas, pedidos de opinião e conselhos** (“como perder gordura mantendo massa?”, “o que você acha da minha rotina?”, “posso comer macarrão hoje?”) vão para a IA na nuvem quando ela está ativada com chave. Se a nuvem falhar, o app tenta o modo local e avisa o motivo.
+  - **Só é acionada** quando a pergunta foge das regras locais — **exceto** quando há uma foto anexada: aí a nuvem é usada para a análise visual (se ativada com chave). O contexto enviado é um resumo compacto (metas, totais e refeições de hoje, média da semana, nomes do catálogo e resumo do perfil corporal: peso, altura, idade, sexo, IMC, % de gordura estimado, medidas, gasto diário e meta sugerida). **Sem foto anexada, nenhuma imagem é enviada.** Sua chave fica só neste navegador e vai apenas ao endpoint configurado.
   - **Atenção a CORS:** o provedor precisa permitir requisições do endereço onde o app está aberto. Chaves ficam salvas apenas neste navegador.
+  - **Sugestão testada (Google Gemini):** endpoint `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` com modelo `gemini-3.5-flash-lite` (compatível com visão). Evite modelos que retornam erro de alta demanda (`gemini-helium`) ou que gastam o limite de tokens “pensando” e devolvem texto vazio. Respostas vazias agora mostram o motivo (ex.: limite de tamanho atingido ou bloqueio de conteúdo).
 - **Backup:** exportar um arquivo JSON com estado (metas, diário, perfil corporal e check-ins, catálogo, conversa, ajustes de IA) e fotos; importar depois em qualquer navegador. **Exporte antes de limpar os dados do navegador.**
 - **Limpar tudo:** apaga estado (inclusive perfil corporal e check-ins) e todas as fotos após confirmação.
 
@@ -133,7 +135,7 @@ Na aba Ajustes há um cartão "Sobre" com o aviso de limites e privacidade.
 Estado no navegador:
 - `localStorage` → `nutre.diet.v1` (`{version, goals, meals, catalog, chat, settings:{ai}, body:{profile, entries}}`)
 - IndexedDB → banco `nutre-photos-v1`, store `photos` (fotos comprimidas: refeições `p_…`, catálogo `c_…`, check-ins corporais `b_…`, anexos de conversa `a_…`)
-- Cache Storage → `nutre-shell-v5` (arquivos do app para uso offline)
+- Cache Storage → `nutre-shell-v6` (arquivos do app para uso offline)
 
 ---
 

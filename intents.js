@@ -514,11 +514,18 @@
   }
 
   function handleAdd(q) {
-    const am = q.match(/\b(?:quero |pode |vou |gostaria de |preciso |me )?(adicionar|adiciona|add|incluir|inclui|comi|comer|tomei|tomar|bebi|beber|registrar|registra|anota\w*|coloquei|colocar|almoc\w*|jantei|jantar|lanchei|manda|mandar)\b(.*)$/);
+    const t = q.trim();
+    // Perguntas e pedidos de opinião não podem virar lançamento no diário.
+    if (/^(posso|pode|devo|sera|seria|qual|quais|como|o que|quanto|quantas|quando|onde|por que|porque|vale|e possivel|eh possivel|faz mal|tem como)\b/.test(t)
+      && !/^pode\s+(?:me\s+)?(adicionar|adiciona|incluir|inclui|registrar|registra|anotar|anota|colocar|coloca)\b/.test(t)) return null;
+    if (/\b(me ajuda|me ajude|me explica|dica|dicas|sugest\w*|ideia\w*|vale a pena|faz mal|e saudavel|eh saudavel|devo|posso)\b/.test(t)) return null;
+    const am = t.match(/^(?:(?:oi|ola|nutri|por favor|pode|quero|vou|preciso|gostaria de|me|eu|hoje)[, ]+)*(adicionar|adiciona|add|incluir|inclui|comer|comi|tomar|tomei|beber|bebi|jantar|jantei|almocar|almochei|lanchar|lanchei|registrar|registra|anotar|anota|anote|coloquei|colocar|coloca|bota|bote|poe|manda|mandar)\b(.*)$/);
     if (!am) return null;
     const verb = am[1], rest = am[2];
+    // Verbos no infinitivo ("comer", "tomar"...) só como pedido explícito: "quero comer 2 ovos".
+    if (/^(comer|tomar|beber|jantar|almocar|lanchar)$/.test(verb)
+      && !/\b(quero|vou|preciso|gostaria de|pode)\s+(?:me\s+)?(comer|tomar|beber|jantar|almocar|lanchar)\b/.test(t)) return null;
     if (!rest.trim()) return null;
-    // evita capturar perguntas do tipo "o que posso adicionar para melhorar..."
     const parsed = E.parseMealText(rest);
     if (!parsed.items.length) return null;
     const date = today();
@@ -538,7 +545,9 @@
   }
 
   function handleRemove(q) {
-    const rm = q.match(/\b(?:quero |pode )?(remover|remove|tirar|tira|apagar|apaga|excluir|exclui|retirar|retira)\b(.*)$/);
+    // Perguntas de orientação ("como remover gordura...") não executam remoção.
+    if (/^(como|por que|porque|qual|quais|o que|posso|devo|sera|vale|e possivel|eh possivel|tem como)\b/.test(q)) return null;
+    const rm = q.match(/^(?:(?:por favor|pode|quero|vou|preciso|me)[, ]+)*(remover|remove|tirar|tira|apagar|apaga|excluir|exclui|retirar|retira)\b(.*)$/);
     if (!rm) return null;
     const rest = rm[2], date = today();
     if (/\b(ultima|ultimo|essa|esta)\b.*\b(refeicao|lanche|jantar|almoco|cafe)\b/.test(rest) || /\b(refeicao|lanche|jantar|almoco|cafe)\b.*\b(ultima|ultimo|anterior)\b/.test(rest)) {
@@ -839,6 +848,11 @@
   function bodyReply(q) {
     const B = window.NUTRE_BODY;
     if (!B || !S.body) return null;
+    // Perguntas explicativas/abertas ("como reduzir...", "o que é massa magra?") não são consultas de dados.
+    if (/^(o que (e|sao|significa)|qual (a )?diferenca|me explica|explique|como funciona)\b/.test(q)
+      && !/\b(meu|minha|meus|minhas)\b/.test(q)) return null;
+    if (/^(como|de que forma|o que (eu )?(posso|devo) fazer)\b/.test(q)
+      && /\b(reduzir|diminuir|perder|ganhar|manter|melhorar|controlar|escolher|emagrecer)\b/.test(q)) return null;
     const a = B.analyze(S.body);
     const asksPhotos = /\b(foto|fotos|imagem|imagens|aparencia|aparento|visual)\b/.test(q);
     const bfIntent = /\b(percentual|porcentagem)\b[^.]*\b(gordura|corporal)\b|\bgordura corporal\b|\bpercentual corporal\b|\bmassa magra\b|\bmassa gorda\b|\bcomposicao corporal\b/.test(q);
@@ -868,18 +882,77 @@
   }
 
   // -------------------------------------------------------------------------
+  // Roteamento com IA na nuvem: comandos e consultas de dados ficam locais;
+  // perguntas abertas, pedidos de opinião e conselhos vão para a IA.
+  // -------------------------------------------------------------------------
+  function prefersCloud(q, raw) {
+    const t = String(q || '').trim();
+    if (!t) return false;
+    const rawStr = String(raw || '');
+    const words = t.split(/\s+/).filter(Boolean);
+    const hasQ = /\?\s*$/.test(rawStr);
+
+    // Cumprimentos e pedidos de ajuda curtos continuam locais.
+    if (words.length <= 6) {
+      if (/^(oi+|ola|hey|eai|e ai|opa|salve|bom dia|boa tarde|boa noite|tudo bem|tudo bom|boa|hello|hi)(?:[ ,]+(tudo bem|tudo bom|por favor|nutri))*$/.test(t)) return false;
+      if (/^(ajuda|help|socorro|comandos|menu|o que voce (faz|pode fazer)|como (voce )?funciona|quais (sao )?suas funcoes|pode me ajudar|preciso de ajuda|me ajuda)$/.test(t)) return false;
+    }
+
+    // Comandos explícitos do app têm prioridade mesmo digitados com "?".
+    const imperative = /^(?:(?:oi|ola|nutri|por favor|pode|quero|vou|preciso|gostaria de|me|eu|hoje)[, ]+)*(desfaz|desfazer|desfaca|undo|volta atras|anula|anular|cancela|cancelar|adicionar|adiciona|add|incluir|inclui|comi|tomei|bebi|jantei|almochei|lanchei|registrar|registra|anotar|anota|anote|coloquei|colocar|coloca|bota|bote|poe|manda|mandar|comer|tomar|beber|jantar|almocar|lanchar|remover|remove|tirar|tira|apagar|apaga|excluir|exclui|retirar|retira)\b/;
+    if (imperative.test(t)) {
+      if (!hasQ && !/^(posso|devo|qual|quais|como|o que|quanto|quantas|por que|porque|sera|seria|vale|e possivel|eh possivel)\b/.test(t)) return false;
+      if (hasQ && /^(?:(?:por favor|pode)[, ]+)?(adiciona|adicionar|remove|remover|tira|tirar|desfaz|desfazer)\b/.test(t)) return false;
+    }
+    if (/^e se\b/.test(t)) return false;
+    if (/^(troca|trocar|substitui|substituir)\b.*\b(por|no lugar de)\b/.test(t) && !hasQ) return false;
+
+    // Consultas diretas de resumos, metas e diário.
+    if (/^(resumo|resumos)\b/.test(t) || /\bresumo (de hoje|da semana|do mes|semanal|mensal)\b/.test(t)) return false;
+    if (/^(diario de hoje|o que eu comi|quanto eu comi|total de hoje|calorias de hoje|meu dia)\b/.test(t)) return false;
+    if (/^(como (esta|estou|foi|andou))\b.*\b(hoje|semana|mes|meu dia|minha semana)\b/.test(t)) return false;
+    if (/^(o que falta|quanto falta)\b.*\b(meta|bater|hoje)\b/.test(t)) return false;
+    if (/^(densidade|meu catalogo|catalogo|repete|repetir)\b/.test(t)) return false;
+    if (/^(ajusta|ajustar|deixa|deixar|muda|mudar|mude|altera|alterar|dobra|dobrar|aumenta|aumentar|diminui|diminuir|reduz|reduzir|meia|metade)\b/.test(t) && !hasQ) return false;
+
+    // Consultas diretas aos dados do corpo/metas.
+    const dataWords = /\b(meu|minha|minhas|meus)\b/.test(t) && /\b(percentual|porcentagem|gordura|peso|imc|tmb|tdee|gasto diario|calorias diarias|metabolismo|medidas|meta|plano)\b/.test(t);
+    const directStart = /^(qual|quanto|quantas|como (esta|estao)|o que falta|me (diz|diga|mostra)|calcula|estimar|estima)\b/.test(t);
+    const adviceVerb = /\b(reduzir|diminuir|perder|ganhar|melhorar|controlar|manter|escolher|dieta|treino|exercicio|alimentacao)\b/.test(t);
+    if (directStart && dataWords && !adviceVerb) return false;
+    if (/^quant[ao]s? calorias\b/.test(t) && /\b(meu objetivo|minha meta|para (reduzir|diminuir|perder|emagrecer)|minha porcentagem|meu percentual)\b/.test(t)) return false;
+    if (/^o que falta\b.*\b(calcular|percentual|gordura|meu plano|minha meta)\b/.test(t)) return false;
+    if (/^(aplica|aplicar|usa|usar|adota|adotar|definir)\b.*\b(meta|sugerida|sugestao|plano)\b/.test(t)) return false;
+
+    // Info de alimento e sugestões explícitas.
+    if (/^quant[oa]s? de\b.*\b(proteina|proteicas?|carboidrato|gordura|fibras?|calorias?|vitaminas?|ferro|calcio|magnesio|potassio|zinco|sodio)\b.*\b(tem|no|na|em|do|da|desse|dessa)\b/.test(t)) return false;
+    if (/^(tabela nutricional|informacoes? nutricionais|detalhes? (do|da|de)|info\w* (do|da|de))\b/.test(t)) return false;
+    if (/^(sugest\w*|ideias? (para|de)|me (da|diz|fala|indica|manda|sugere)|o que (eu )?posso (comer|adicionar|incluir)|o que comer|opcoes de|alternativas? (para|de))\b/.test(t)) return false;
+
+    // Perguntas abertas, pedidos de opinião e frases longas de conselho.
+    const openQuestion = /^(e possivel|eh possivel|sera|seria|posso|devo|como|por que|porque|qual|quais|o que|quanto tempo|vale a pena|tem como|me explica|me ajuda|me ajude|o que voce acha|o que vc acha|voce acha|recomenda|sugere|explica|fala sobre|me fala)\b/.test(t);
+    if (openQuestion || hasQ) return true;
+    if (words.length >= 8) return true;
+    return false;
+  }
+
+  // -------------------------------------------------------------------------
   // Despacho principal
   // -------------------------------------------------------------------------
   function localReply(q, raw) {
     if (!q) return null;
     const soft = softNorm(raw);
+    const rawStr = String(raw || '');
+    const imperativeQ = /^(?:(?:por favor|pode|quero|vou|preciso)[, ]+)?(?:me[, ]+)?(adiciona|adicionar|remove|remover|tira|tirar|desfaz|desfazer|ajusta|ajustar|deixa|deixar|muda|mudar|dobra|dobrar|aumenta|aumentar|diminui|diminuir|reduz|reduzir|troca|trocar|substitui|substituir)\b/.test(q);
+    const ask = !imperativeQ && (/\?\s*$/.test(rawStr) || /^(posso|devo|sera|seria|vale|como|qual|quais|o que|tem como|e possivel|eh possivel|por que|porque)\b/.test(q));
 
-    // Saudação / ajuda
-    if (/^(oi+|ola|hey|eai|e ai|opa|salve|bom dia|boa tarde|boa noite|tudo bem|tudo bom|boa|hello|hi)\b/.test(q)
-      || /\b(ajuda|help|socorro|comandos|o que voce (faz|pode fazer)|como (voce )?funciona|pode me ajudar|suas funcoes|me explica)\b/.test(q)) return helpReply();
+    // Saudação / ajuda (apenas mensagens curtas e claras)
+    const greet = /^(oi+|ola|hey|eai|e ai|opa|salve|bom dia|boa tarde|boa noite|tudo bem|tudo bom|boa|hello|hi)(?:[ ,]+(tudo bem|tudo bom|por favor|nutri))*$/;
+    const helpExact = /^(ajuda|help|socorro|comandos|menu|o que voce (faz|pode fazer)|como (voce )?funciona|quais (sao )?suas funcoes|pode me ajudar|preciso de ajuda|me ajuda)$/;
+    if (greet.test(q) || helpExact.test(q)) return helpReply();
 
-    // Desfazer
-    if (/\b(desfaz\w*|desfazer|desfaca|undo|volta atras|anula\w*|cancela\w*)\b/.test(q) && !/\b(refeicao|alimento|banana|arroz)\b/.test(q)) return undoReply();
+    // Desfazer (somente comando explícito)
+    if (!ask && /^(?:(?:por favor|pode)[, ]+)?(desfaz|desfazer|desfaca|undo|volta atras|anula|anular|cancela|cancelar)\b/.test(q) && !/\b(refeicao|alimento|banana|arroz)\b/.test(q)) return undoReply();
 
     // Corpo: composição, peso, gasto e metas
     const body = bodyReply(q);
@@ -906,42 +979,48 @@
     // Catálogo
     if (/\b(catalogo|favorit\w*|repet\w*|mesma refeicao|refeicoes salvas|salvas? no catalogo)\b/.test(q)) return catalogReply();
 
-    // Troca (executa no diário quando não é simulação)
-    if (/\b(troca\w*|substitui\w*)\b/.test(soft) && (/\bpor\b/.test(soft) || /\bno lugar de\b/.test(soft)) && !/\bquantidade\b/.test(q)) {
+    // Troca (executa no diário quando não é simulação nem pergunta)
+    if (!ask && /\b(troca\w*|substitui\w*)\b/.test(soft) && (/\bpor\b/.test(soft) || /\bno lugar de\b/.test(soft)) && !/\bquantidade\b/.test(q)) {
       const sw = parseSwap(q, soft);
       if (sw) return swapLiveReply(sw);
     }
 
-    // Ajustes
-    let r = handleScaleKcal(q);
-    if (r) return r;
-    r = handlePercent(soft, q);
-    if (r) return r;
-    r = handleMultiplier(q);
-    if (r) return r;
-    r = handleSetQty(q);
-    if (r) return r;
+    // Ajustes e lançamentos só em comandos afirmativos (perguntas não alteram o diário)
+    if (!ask) {
+      let r = handleScaleKcal(q);
+      if (r) return r;
+      r = handlePercent(soft, q);
+      if (r) return r;
+      r = handleMultiplier(q);
+      if (r) return r;
+      r = handleSetQty(q);
+      if (r) return r;
 
-    // Adicionar / remover
-    r = handleAdd(q);
-    if (r) return r;
-    r = handleRemove(q);
-    if (r) return r;
+      // Adicionar / remover
+      r = handleAdd(q);
+      if (r) return r;
+      r = handleRemove(q);
+      if (r) return r;
+    }
 
-    // Informação de alimento
+    // Informação de alimento (evita confundir "massa muscular", dietas e conselhos com comida)
     const foods = findAllFoods(q);
-    const infoTrigger = /\b(quanto|quant[oa]s|tem|tabela|info\w*|macros?|caloria\w*|proteina\w*|carboidrato\w*|gordura\w*|fibra\w*|detalhe\w*|nutrientes?|vale a pena|engorda)\b/.test(q);
-    const blocked = /\b(suger\w*|sugest\w*|sugere|ideia\w*|adicion\w*|comi|comer|troca\w*|remove\w*|simula\w*|e se)\b/.test(q);
-    if (foods.length === 1 && !blocked && (infoTrigger || q.split(' ').length <= 2)) return foodInfoReply(foods[0].foodId, detectNutrients(q));
+    const advice = /\b(dieta|dietas|emagrec\w*|perder gordura|ganhar (?:massa|peso)|ganho de massa|manter (?:a )?massa|massa muscular|massa magra|massa gorda|massa corporal|objetivo|treino|academia|exercicio\w*|me ajuda|me ajude|me explica|explica\w*|recomenda\w*|o que voce acha|o que vc acha|voce acha|faz mal|e saudavel|eh saudavel|vale a pena|melhor|escolh\w*|diferenca|significa)\b/.test(q);
+    const foodBlocked = advice || /\b(posso|devo|sera|seria|como|por que|porque|quanto tempo)\b/.test(q);
+    const foodQuery = /\b(quanto|quantas|qual|quais|tem|tabela|info\w*|macros?|caloria\w*|proteina\w*|carboidrato\w*|gordura\w*|fibra\w*|detalhe\w*|nutrientes?|engorda)\b/.test(q);
+    if (foods.length === 1 && !foodBlocked && foodQuery) return foodInfoReply(foods[0].foodId, detectNutrients(q));
+    if (foods.length === 1 && !foodBlocked && q.split(' ').length <= 2 && !/\bmassa\b/.test(q)) return foodInfoReply(foods[0].foodId, detectNutrients(q));
 
-    // Sugestões
+    // Sugestões (orientações explícitas ou consulta curta de nutriente)
     const keys = detectNutrients(q);
     const sugTrigger = /\b(suger\w*|sugest\w*|sugere|ideia\w*|o que (?:eu )?posso (?:comer|adicionar|incluir|jantar|almocar|lanchar)|me (?:da|diz|fala|indica|manda|sugere)\w*|preciso de|preciso comer|fonte\w* de|rico\w* em|ricas? em|opcoes|alternativa\w*|comer o que|o que comer|para o (jantar|almoco|cafe|lanche))\b/.test(q);
-    if (sugTrigger || (keys.length && !blocked && q.split(' ').length <= 5)) return suggestionsReply(q, keys);
+    const nutrientAsk = keys.length && !advice && !/\b(posso|devo|sera|seria|como|por que|porque|preciso|quanto tempo)\b/.test(q) && q.split(' ').length <= 5;
+    if (!advice && (sugTrigger || nutrientAsk)) return suggestionsReply(q, keys);
 
     return null;
   }
 
   N.localReply = localReply;
+  N.prefersCloud = prefersCloud;
   N.intents = { findAllFoods, defaultPortion, portionText, encItems, itemsPhrase, suggestionsReply, daySummaryReply };
 })();
