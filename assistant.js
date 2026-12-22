@@ -401,6 +401,11 @@
       const label = OPS.undo();
       userEcho = 'Desfazer';
       html = label ? `<strong>Desfeito.</strong> Voltei ao estado anterior (${esc(label)}).${dayLine(today)}` : 'Não há nenhuma alteração recente para desfazer.';
+    } else if (kind === 'online') {
+      let query = parts[1] || '';
+      try { query = decodeURIComponent(query); } catch (err) { /* mantém texto */ }
+      if (N.online) N.online.open(query, { mode: 'chat', date: parts[2] || today });
+      return;
     } else if (kind === 'openmeal') {
       const date = parts[1] || today;
       N.ui.tab = 'diary'; N.ui.selectedDate = date; N.render();

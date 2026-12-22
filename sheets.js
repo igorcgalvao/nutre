@@ -62,7 +62,7 @@
   // Folha: formulário de refeição
   // -------------------------------------------------------------------------
   function draftItemsHtml(d) {
-    const unknown = d.unknown.map((u, i) => `<div class="unknown-row">${N.icon('info')}<span>Não reconheci <strong>“${esc(u)}”</strong>. Tente outro nome ou adicione pelo seletor.</span><button type="button" data-action="unknown-dismiss" data-index="${i}">Ignorar</button></div>`).join('');
+    const unknown = d.unknown.map((u, i) => `<div class="unknown-row">${N.icon('info')}<span>Não reconheci <strong>“${esc(u)}”</strong>. Tente outro nome ou busque na internet.</span><span class="unknown-actions">${N.online ? `<button type="button" class="unknown-search" data-action="online-search" data-query="${esc(u)}">${N.icon('search')}Buscar na internet</button>` : ''}<button type="button" data-action="unknown-dismiss" data-index="${i}">Ignorar</button></span></div>`).join('');
     if (!d.rows.length) {
       return `${unknown}<div class="no-items">Nenhum alimento ainda. Escreva acima (ex.: <b>“2 ovos, 1 pão francês e 200 ml de café com leite”</b>) ou adicione pelo seletor abaixo.</div>`;
     }
@@ -159,6 +159,7 @@
             <span class="field-hint" id="add-unit-hint" style="text-align:center;line-height:1.2">${esc(addUnitHint(d))}</span>
             <button class="add-btn" type="button" data-action="row-add" aria-label="Adicionar alimento">${N.icon('plus')}</button>
           </div>
+          <button class="soft-btn small online-open-btn" type="button" data-action="online-open">${N.icon('search')}Buscar alimento na internet e salvar em “Meus alimentos”</button>
         </div>
         <div class="meal-totals" id="draft-totals">${draftTotalsHtml(t)}</div>
         <div class="draft-total-line" id="draft-total-line">${draftTotalLine(t, d.rows.length)}</div>
@@ -459,6 +460,7 @@
       case 'body-checkin': return bodyCheckinHtml();
       case 'photo': return photoViewHtml(sheet);
       case 'attach': return attachHtml();
+      case 'online': return N.online ? N.online.sheetHtml(sheet) : '';
       default: return '';
     }
   }

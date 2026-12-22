@@ -538,9 +538,13 @@
     else if (/\b(no jantar|jantar)\b/.test(q) && /\b(adicion\w*|inclu\w*|comi|registr\w*)\b/.test(q)) slot = 'jantar';
     const meal = OPS.addItems(date, parsed.items, { mergeSlot: true, slot, undoLabel: 'Adicionar pela Nutri' });
     if (!meal) return null;
+    const actions = [{ label: 'Desfazer', cmd: 'undo', icon: 'undo', tone: 'undo' }];
+    if (parsed.unknown.length && N.online) {
+      actions.unshift({ label: 'Buscar na internet', cmd: `online|${encodeURIComponent(parsed.unknown[0].slice(0, 80))}|${date}`, icon: 'search' });
+    }
     return {
-      html: `<strong>Anotado!</strong> Adicionei ${esc(itemsPhrase(parsed.items))} em <em>${esc(meal.name)}</em>.${parsed.unknown.length ? `<div class="note-warn">${N.icon('info')}<span>Não reconheci: ${esc(parsed.unknown.join(', '))}. Tente usar outro nome ou adicione manualmente pelo Diário.</span></div>` : ''}<div style="margin-top:6px">${CLI.dayLine(date)}</div>`,
-      actions: [{ label: 'Desfazer', cmd: 'undo', icon: 'undo', tone: 'undo' }]
+      html: `<strong>Anotado!</strong> Adicionei ${esc(itemsPhrase(parsed.items))} em <em>${esc(meal.name)}</em>.${parsed.unknown.length ? `<div class="note-warn">${N.icon('info')}<span>Não reconheci: ${esc(parsed.unknown.join(', '))}. Tente usar outro nome, adicione manualmente pelo Diário ou busque na internet.</span></div>` : ''}<div style="margin-top:6px">${CLI.dayLine(date)}</div>`,
+      actions
     };
   }
 

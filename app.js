@@ -30,10 +30,64 @@
       goals: { kcal: 2000, p: 140, c: 220, f: 65, fib: 30 },
       meals: {},
       catalog: [],
+      customFoods: [],
       chat: [],
       settings: { ai: { ...AI_DEFAULT } },
       body: defaultBody()
     };
+  }
+
+  const CUSTOM_PER = ['kcal', 'p', 'c', 'f', 'fib', 'ca', 'fe', 'mg', 'k', 'na', 'zn', 'vc', 'va'];
+  const CUSTOM_LIMITS = { kcal: 900, p: 100, c: 100, f: 100, fib: 100, ca: 10000, fe: 1000, mg: 10000, k: 100000, na: 100000, zn: 1000, vc: 5000, va: 100000 };
+
+  function normalizeCustomFood(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = String(raw.id || '');
+    if (!/^cf_[a-z0-9]{1,40}$/.test(id)) return null;
+    const name = String(raw.name || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    if (name.length < 2) return null;
+    const per = {};
+    for (const key of CUSTOM_PER) {
+      const v = Number(raw.per && raw.per[key]);
+      if (key === 'kcal') {
+        if (!Number.isFinite(v) || v < 5 || v > CUSTOM_LIMITS.kcal) return null;
+        per[key] = Math.round(v * 10) / 10;
+      } else {
+        if (!Number.isFinite(v) || v < 0 || v > CUSTOM_LIMITS[key]) return null;
+        per[key] = Math.round(v * 100) / 100;
+      }
+    }
+    if (per.p + per.c + per.f > 110) return null;
+    const units = {};
+    Object.keys(raw.units && typeof raw.units === 'object' ? raw.units : {}).slice(0, 16).forEach(u => {
+      if (!/^[a-z_]{2,20}$/.test(u)) return;
+      const g = Number(raw.units[u]);
+      if (Number.isFinite(g) && g > 0 && g <= 100000) units[u] = Math.round(g * 100) / 100;
+    });
+    const opts = {};
+    const ro = raw.opts && typeof raw.opts === 'object' ? raw.opts : {};
+    if (ro.liq) opts.liq = true;
+    if (Number.isFinite(Number(ro.d)) && Number(ro.d) > 0 && Number(ro.d) <= 3) opts.d = Number(ro.d);
+    if (typeof ro.du === 'string' && /^[a-z_]{2,20}$/.test(ro.du)) opts.du = ro.du;
+    const aliases = [];
+    const seenA = new Set();
+    (Array.isArray(raw.aliases) ? raw.aliases : []).slice(0, 16).forEach(a => {
+      const n = E.norm(a);
+      if (!n || n.length > 100 || seenA.has(n)) return;
+      seenA.add(n);
+      aliases.push(n);
+    });
+    const nName = E.norm(name);
+    if (nName && !seenA.has(nName)) { seenA.add(nName); aliases.push(nName); }
+    const rs = raw.source && typeof raw.source === 'object' ? raw.source : {};
+    const source = {
+      provider: String(rs.provider || 'Busca online').slice(0, 40),
+      brand: String(rs.brand || '').trim().slice(0, 70),
+      label: String(rs.label || '').trim().slice(0, 90),
+      code: String(rs.code || '').trim().slice(0, 60),
+      url: /^https?:\/\//i.test(String(rs.url || '')) ? String(rs.url).slice(0, 400) : ''
+    };
+    return { id, name, cat: 'Meus alimentos', aliases, per, units, opts, source };
   }
 
   function num(v, fallback) {
@@ -102,6 +156,14 @@
       f: Math.min(1000, num(g.f, 65)),
       fib: Math.min(300, num(g.fib, 30))
     };
+    if (Array.isArray(raw.customFoods)) {
+      const seenIds = new Set();
+      s.customFoods = raw.customFoods.map(normalizeCustomFood)
+        .filter(f => f && !seenIds.has(f.id) && seenIds.add(f.id))
+        .slice(0, 300);
+    }
+    const customIds = new Set(s.customFoods.map(f => f.id));
+    const foodOk = id => !!(FOOD_MAP[id] || customIds.has(id));
     if (raw.meals && typeof raw.meals === 'object') {
       Object.keys(raw.meals).forEach(date => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Array.isArray(raw.meals[date])) return;
@@ -111,7 +173,7 @@
           time: /^\d{2}:\d{2}$/.test(m.time || '') ? m.time : '12:00',
           createdAt: Number(m.createdAt) || Date.now(),
           photoId: m.photoId ? String(m.photoId) : null,
-          items: m.items.filter(it => it && FOOD_MAP[it.foodId] && Number(it.qty) > 0)
+          items: m.items.filter(it => it && foodOk(it.foodId) && Number(it.qty) > 0)
             .map(it => ({ foodId: it.foodId, qty: Math.min(100000, Number(it.qty) || 1), unit: String(it.unit || 'g') }))
         })).filter(m => m.items.length);
         if (meals.length) s.meals[date] = meals;
@@ -124,7 +186,7 @@
         photoId: c.photoId ? String(c.photoId) : null,
         createdAt: Number(c.createdAt) || Date.now(),
         uses: Math.max(0, Number(c.uses) || 0),
-        items: c.items.filter(it => it && FOOD_MAP[it.foodId] && Number(it.qty) > 0)
+        items: c.items.filter(it => it && foodOk(it.foodId) && Number(it.qty) > 0)
           .map(it => ({ foodId: it.foodId, qty: Math.min(100000, Number(it.qty) || 1), unit: String(it.unit || 'g') }))
       })).filter(c => c.items.length);
     }
@@ -175,6 +237,8 @@
   }
 
   let state = loadState();
+  // Registra os alimentos personalizados antes de qualquer renderização.
+  try { if (window.NUTRE_DB && window.NUTRE_DB.setCustomFoods) window.NUTRE_DB.setCustomFoods(state.customFoods); } catch (err) { console.warn('Nutre: falha ao registrar alimentos personalizados.', err); }
   // Garante que o estado salvo fique normalizado desde o início
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { /* ignora */ }
 
@@ -778,16 +842,61 @@
     return uses;
   }
 
+  function addCustomFood(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = String(raw.name || '').trim();
+    const normName = E.norm(name);
+    if (!normName) return null;
+    const existing = (state.customFoods || []).find(f => E.norm(f.name) === normName);
+    const id = existing ? existing.id : 'cf_' + Date.now().toString(36) + Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 4);
+    const clean = normalizeCustomFood({ ...raw, id });
+    if (!clean) return null;
+    state.customFoods = (state.customFoods || []).filter(f => f.id !== clean.id && E.norm(f.name) !== normName).concat(clean);
+    if (window.NUTRE_DB && window.NUTRE_DB.setCustomFoods) window.NUTRE_DB.setCustomFoods(state.customFoods);
+    saveState();
+    return clean;
+  }
+
+  function removeCustomFood(id) {
+    const food = (state.customFoods || []).find(f => f.id === id);
+    if (!food) return null;
+    state.customFoods = state.customFoods.filter(f => f.id !== id);
+    Object.keys(state.meals || {}).forEach(date => {
+      const list = state.meals[date];
+      if (!Array.isArray(list)) return;
+      const next = list.map(m => ({ ...m, items: (m.items || []).filter(it => it.foodId !== id) })).filter(m => m.items.length);
+      if (next.length) state.meals[date] = next;
+      else delete state.meals[date];
+    });
+    state.catalog = (state.catalog || []).map(c => ({ ...c, items: (c.items || []).filter(it => it.foodId !== id) })).filter(c => c.items.length);
+    if (window.NUTRE_DB && window.NUTRE_DB.setCustomFoods) window.NUTRE_DB.setCustomFoods(state.customFoods);
+    saveState();
+    return food;
+  }
+
   function renderCatalog() {
     const list = state.catalog.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const custom = (state.customFoods || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     const intro = `
       <section class="card catalog-intro">
         <h2>Seu catálogo de <em>refeições</em></h2>
         <p>Fotografe um prato, descreva os ingredientes e quantidades uma vez. Depois é só repetir no diário com um toque — e a Nutri também pode sugerir a partir daqui.</p>
         <button class="primary-btn" type="button" data-action="new-meal-catalog">${icon('camera')}Fotografar nova refeição</button>
+        <button class="soft-btn" type="button" data-action="online-open" style="margin-top:8px;width:100%;position:relative">${icon('search')}Buscar alimento na internet</button>
       </section>`;
+    const customSection = custom.length ? `<div class="section-head"><div><div class="kicker">Banco local</div><h2 class="section-title">Meus alimentos</h2></div><span class="count-pill">${custom.length} ${custom.length === 1 ? 'alimento' : 'alimentos'}</span></div>
+      <div class="catalog-grid custom-foods">${custom.map(f => {
+        const p = f.per;
+        const brand = f.source && f.source.brand ? f.source.brand : '';
+        const provider = f.source && f.source.provider ? f.source.provider : '';
+        return `<div class="card custom-food-card">
+          <div class="custom-food-head"><strong>${esc(f.name)}</strong><span>${esc([brand, provider].filter(Boolean).join(' · ') || 'Salvo por você')}</span></div>
+          <div class="custom-food-macros"><span><b>${fmtKcal(p.kcal)}</b> kcal</span><span>P ${fmt1(p.p)} g</span><span>C ${fmt1(p.c)} g</span><span>G ${fmt1(p.f)} g</span><span>Fib ${fmt1(p.fib)} g</span></div>
+          <div class="custom-food-foot"><small>por 100 g</small><button class="soft-btn small danger" type="button" data-action="custom-food-remove" data-id="${esc(f.id)}">${icon('trash')}Remover</button></div>
+        </div>`;
+      }).join('')}</div>` : '';
     if (!list.length) {
-      return intro + `<div class="section-head"><div><div class="kicker">Favoritos</div><h2 class="section-title">Refeições salvas</h2></div><span class="count-pill">0</span></div>
+      return intro + customSection + `<div class="section-head"><div><div class="kicker">Favoritos</div><h2 class="section-title">Refeições salvas</h2></div><span class="count-pill">0</span></div>
         <div class="card empty-card">
           <span class="empty-ic">${icon('book')}</span>
           <div class="empty-copy"><h3>Seu catálogo está vazio</h3><p>Ao registrar uma refeição, ative <b>“Guardar no catálogo”</b> para guardar a foto e as porções e repetir quando quiser.</p></div>
@@ -810,7 +919,7 @@
         </span>
       </button>`;
     }).join('');
-    return intro + `<div class="section-head"><div><div class="kicker">Favoritos</div><h2 class="section-title">Refeições salvas</h2></div><span class="count-pill">${list.length} ${list.length === 1 ? 'receita' : 'receitas'}</span></div>
+    return intro + customSection + `<div class="section-head"><div><div class="kicker">Favoritos</div><h2 class="section-title">Refeições salvas</h2></div><span class="count-pill">${list.length} ${list.length === 1 ? 'receita' : 'receitas'}</span></div>
       <div class="catalog-grid">${cards}</div>`;
   }
 
@@ -1215,8 +1324,10 @@
   const NUTRE = window.NUTRE = {
     E, state, ui, STORAGE_KEY, AI_DEFAULT, TODAY: todayKey,
     defaultState, normalizeState, loadState, saveState, uid, toast, icon,
+    normalizeCustomFood, addCustomFood, removeCustomFood,
     resetState(next) {
       const fresh = normalizeState(next);
+      if (window.NUTRE_DB && window.NUTRE_DB.setCustomFoods) window.NUTRE_DB.setCustomFoods(fresh.customFoods);
       Object.keys(state).forEach(k => { delete state[k]; });
       Object.assign(state, fresh);
     },

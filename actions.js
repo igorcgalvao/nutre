@@ -34,6 +34,13 @@
     sheetRoot.innerHTML = '';
   }
   N.openSheet = openSheet; N.closeSheet = closeSheet; N.renderSheet = renderSheet;
+  // Volta para o formulário de refeição se a busca online foi aberta de dentro dele.
+  function dismissSheet() {
+    const s = ui.sheet;
+    if (s && s.kind === 'online' && s.returnTo === 'meal' && ui.draft) { openSheet({ kind: 'meal' }); return; }
+    closeSheet();
+  }
+  N.dismissSheet = dismissSheet;
 
   // -------------------------------------------------------------------------
   // Formulário de refeição
@@ -504,7 +511,7 @@
   const handlers = {
     'tab': el => { ui.tab = el.dataset.tab; N.render(); window.scrollTo(0, 0); },
     'about': () => openSheet({ kind: 'about' }),
-    'sheet-close': () => closeSheet(),
+    'sheet-close': () => dismissSheet(),
     'new-meal': () => openMealForm(ui.selectedDate || N.TODAY(), {}),
     'new-meal-catalog': () => openMealForm(N.TODAY(), { saveCatalog: true }),
     'open-resumos': () => { ui.tab = 'summaries'; ui.summaryMode = 'week'; ui.summaryOffset.week = Math.min(0, E.weekOffsetOf(E.parseDateKey(ui.selectedDate))); N.render(); window.scrollTo(0, 0); },
@@ -588,6 +595,24 @@
     'row-remove': el => { const d = ui.draft; if (!d) return; d.rows.splice(Number(el.dataset.index), 1); d.rowsEdited = true; refreshDraftParts(); },
     'row-add': () => addRowFromPicker(),
     'save-meal': () => saveMeal(),
+    'online-open': () => { if (N.online) N.online.open(''); },
+    'online-search': el => { if (N.online) N.online.open(el.dataset.query || '', { mode: 'draft' }); },
+    'online-pick': el => { if (N.online) N.online.pick(el.dataset.index); },
+    'custom-food-remove': el => {
+      const food = (S.customFoods || []).find(f => f.id === el.dataset.id);
+      if (!food) return;
+      openSheet({
+        kind: 'confirm', danger: true, icon: 'trash', title: 'Remover de <em>Meus alimentos</em>?',
+        msg: `“${esc(food.name)}” sai do seu banco local. Itens desse alimento já lançados no diário ou no catálogo também serão removidos.`,
+        confirmLabel: 'Remover',
+        onConfirm: () => {
+          const removed = N.removeCustomFood(food.id);
+          ui.tab = 'catalog';
+          N.render();
+          N.toast(removed ? 'Alimento removido de Meus alimentos.' : 'Alimento não encontrado.', 'trash');
+        }
+      });
+    },
 
     // Ajustes
     'ai-test': el => testAI(el),
@@ -748,12 +773,16 @@
       N.ask(val || 'O que você vê nesta foto?', att);
     } else if (kind === 'goals') { saveGoals(form); }
     else if (kind === 'ai') { saveAI(form); }
+    else if (kind === 'online') {
+      const inp = form.querySelector('input[name="q"]');
+      if (N.online) N.online.submit(inp ? inp.value : '');
+    }
     else if (kind === 'body-profile') { saveBodyProfile(form); }
     else if (kind === 'body-checkin') { saveBodyCheckin(form); }
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && ui.sheet) { e.preventDefault(); closeSheet(); }
+    if (e.key === 'Escape' && ui.sheet) { e.preventDefault(); dismissSheet(); }
   });
 
   // -------------------------------------------------------------------------

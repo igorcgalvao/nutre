@@ -63,6 +63,7 @@
     ['grao_de_bico', 'Grão-de-bico cozido', 'Proteínas', 'grao de bico, grao-de-bico, graos de bico, grão de bico', 164, 8.9, 27.4, 2.6, 7.6, 49, 2.9, 48, 291, 7, 1.5, 1.3, 1, 'xicara=180, porcao=100, colher_sopa=25'],
     ['ervilha', 'Ervilha cozida', 'Proteínas', 'ervilha, ervilhas, ervilha cozida', 84, 5.4, 15, 0.4, 5.1, 25, 1.5, 33, 244, 3, 1.2, 16, 38, 'xicara=160, colher_sopa=20, porcao=100'],
     ['soja', 'Soja cozida', 'Proteínas', 'soja, soja cozida, grao de soja', 172, 18, 6, 9, 6, 102, 5.1, 86, 515, 1, 1.2, 1.7, 1, 'porcao=100, colher_sopa=25'],
+    ['proteina_iso_soja', 'Proteína isolada de soja em pó', 'Proteínas', 'proteina isolada de soja em po, proteina isolada de soja, proteina de soja isolada, isolado proteico de soja, proteina isolada soja', 370, 90, 1.4, 1.8, 0.1, 200, 5, 40, 100, 800, 2.5, 0, 0, 'scoop=30, porcao=30, colher_sopa=10', { du: 'scoop' }],
     ['whey', 'Whey protein (pó)', 'Proteínas', 'whey, whey protein, proteina do soro, suplemento de proteina', 400, 80, 8, 6, 0, 400, 1, 40, 400, 200, 2, 0, 0, 'scoop=30, porcao=30, colher_sopa=12'],
     ['leite_po', 'Leite em pó integral', 'Laticínios', 'leite em po, leite em po integral, leite po, leite ninho', 496, 26, 38, 27, 0, 900, 0.5, 80, 1300, 370, 3.0, 8, 250, 'colher_sopa=12, colher_cha=4, xicara=120, porcao=25', { du: 'colher_sopa' }],
     ['leite_po_desnatado', 'Leite em pó desnatado', 'Laticínios', 'leite em po desnatado, leite em po magro', 359, 35, 52, 1, 0, 1250, 0.5, 110, 1700, 500, 4.0, 8, 5, 'colher_sopa=10, colher_cha=3, porcao=25', { du: 'colher_sopa' }],
@@ -121,7 +122,8 @@
     ['coco_ralado', 'Coco ralado', 'Gorduras', 'coco, coco ralado, coco seco', 546, 5.6, 24, 55, 9, 10, 2.0, 50, 400, 20, 1.0, 2, 0, 'colher_sopa=10, porcao=30', { du: 'colher_sopa' }],
     ['acucar', 'Açúcar', 'Doces e lanches', 'acucar, acucar refinado, acucar cristal', 387, 0, 99.9, 0, 0, 1, 0, 0, 2, 1, 0, 0, 0, 'colher_sopa=12, colher_cha=4, xicara=180, porcao=10', { du: 'colher_cha' }],
     ['mel', 'Mel', 'Doces e lanches', 'mel, mel de abelha', 309, 0.4, 84, 0, 0.3, 5, 0.3, 2, 50, 4, 0.2, 0.5, 0, 'colher_sopa=20, colher_cha=7, porcao=20', { du: 'colher_sopa' }],
-    ['achocolatado', 'Achocolatado em pó', 'Doces e lanches', 'achocolatado, achocolatado em po, nescau, toddy, chocolate em po', 400, 5, 88, 3, 3, 30, 2.0, 30, 400, 100, 1.0, 0, 0, 'colher_sopa=10, colher_cha=3, porcao=20', { du: 'colher_sopa' }],
+    ['achocolatado', 'Achocolatado em pó', 'Doces e lanches', 'achocolatado, achocolatado em po, nescau, toddy', 400, 5, 88, 3, 3, 30, 2.0, 30, 400, 100, 1.0, 0, 0, 'colher_sopa=10, colher_cha=3, porcao=20', { du: 'colher_sopa' }],
+    ['chocolate_po_33', 'Chocolate em pó 33% cacau', 'Doces e lanches', 'chocolate em po com 33% de cacau, chocolate em po 33% cacau, chocolate em po 33 cacau, chocolate 33% cacau, chocolate em po', 380, 10.1, 67.4, 5.3, 11.2, 80, 3.0, 60, 500, 40, 2.0, 0, 0, 'colher_sopa=12, colher_cha=4, porcao=20', { du: 'colher_sopa' }],
     ['chocolate_ao_leite', 'Chocolate ao leite', 'Doces e lanches', 'chocolate, chocolate ao leite, barra de chocolate', 536, 7.3, 59, 30, 3, 200, 1.5, 60, 370, 80, 1.5, 0, 60, 'quadrado=10, barra=25, porcao=25'],
     ['chocolate_70', 'Chocolate 70%', 'Doces e lanches', 'chocolate 70, chocolate amargo, chocolate meio amargo', 580, 8, 46, 40, 10, 70, 11, 220, 700, 15, 3.0, 0, 0, 'quadrado=10, barra=25, porcao=25'],
     ['biscoito_recheado', 'Biscoito recheado', 'Doces e lanches', 'biscoito, biscoitos, bolacha, bolachas, biscoito recheado, bolacha recheada', 480, 5, 70, 20, 1.5, 30, 1.5, 30, 130, 350, 0.5, 0, 0, 'unidade=12, pacote=120, porcao=30'],
@@ -211,5 +213,64 @@
     .filter(x => { if (seen.has(x.alias)) return false; seen.add(x.alias); return true; })
     .sort((a, b) => b.alias.length - a.alias.length);
 
-  window.NUTRE_DB = { FOODS, FOOD_MAP: byId, ALIASES, norm };
+  // Alimentos personalizados (buscados na internet ou criados pela pessoa)
+  // entram em cima da base, sem alterar os alimentos de referência.
+  const BASE_FOODS = FOODS.slice();
+  const BASE_ALIASES = ALIASES.slice();
+  const BASE_ALIAS_SET = new Set(BASE_ALIASES.map(x => x.alias));
+  const PER_KEYS = ['kcal', 'p', 'c', 'f', 'fib', 'ca', 'fe', 'mg', 'k', 'na', 'zn', 'vc', 'va'];
+
+  function setCustomFoods(list) {
+    FOODS.length = 0;
+    BASE_FOODS.forEach(f => FOODS.push(f));
+    Object.keys(byId).forEach(k => { if (k.indexOf('cf_') === 0) delete byId[k]; });
+    ALIASES.length = 0;
+    BASE_ALIASES.forEach(x => ALIASES.push(x));
+    const seenAlias = new Set(BASE_ALIAS_SET);
+    const extraAliases = [];
+    (Array.isArray(list) ? list : []).forEach(raw => {
+      if (!raw || typeof raw !== 'object') return;
+      const id = String(raw.id || '');
+      if (!/^cf_[a-z0-9]+$/.test(id) || byId[id]) return;
+      const name = String(raw.name || '').trim().slice(0, 90);
+      if (!name) return;
+      const per = {};
+      PER_KEYS.forEach(key => {
+        const v = Number(raw.per && raw.per[key]);
+        per[key] = Number.isFinite(v) && v >= 0 ? Math.min(1000000, Math.round(v * 1000) / 1000) : 0;
+      });
+      if (!PER_KEYS.every(key => per[key] >= 0)) return;
+      const units = {};
+      Object.keys(raw.units && typeof raw.units === 'object' ? raw.units : {}).slice(0, 16).forEach(u => {
+        if (!/^[a-z_]{2,20}$/.test(u)) return;
+        const g = Number(raw.units[u]);
+        if (Number.isFinite(g) && g > 0) units[u] = Math.min(100000, g);
+      });
+      const opts = {};
+      const rawOpts = raw.opts && typeof raw.opts === 'object' ? raw.opts : {};
+      if (rawOpts.liq) opts.liq = true;
+      const d = Number(rawOpts.d);
+      if (Number.isFinite(d) && d > 0 && d <= 3) opts.d = d;
+      if (typeof rawOpts.du === 'string' && /^[a-z_]{2,20}$/.test(rawOpts.du)) opts.du = rawOpts.du;
+      const aliases = [];
+      const seenFood = new Set();
+      (Array.isArray(raw.aliases) ? raw.aliases.concat([name]) : [name]).forEach(a => {
+        const n = norm(a);
+        if (!n || n.length > 100 || seenFood.has(n) || seenAlias.has(n)) return;
+        seenFood.add(n);
+        aliases.push(n);
+        seenAlias.add(n);
+        extraAliases.push({ alias: n, foodId: id });
+      });
+      const food = { id, name, cat: String(raw.cat || 'Meus alimentos').slice(0, 40), aliases, per, units, opts, custom: true };
+      FOODS.push(food);
+      byId[id] = food;
+    });
+    extraAliases.forEach(x => ALIASES.push(x));
+    ALIASES.sort((a, b) => b.alias.length - a.alias.length);
+  }
+
+  setCustomFoods([]);
+
+  window.NUTRE_DB = { FOODS, FOOD_MAP: byId, ALIASES, norm, setCustomFoods };
 })();

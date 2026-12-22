@@ -288,7 +288,7 @@
   function splitSegments(text) {
     return String(text || '')
       .split(/[\n;]+|,(?!\d)/)
-      .flatMap(part => part.split(/\s+(?:e|com|\+|mais)\s+(?!leite\b)/i))
+      .flatMap(part => part.split(/\s+(?:e|com|\+|mais)\s+(?!leite\b|\d+\s*%)/i))
       .map(s => s.replace(/^[\s\-•*]+|[\s.]+$/g, '').trim())
       .filter(Boolean);
   }

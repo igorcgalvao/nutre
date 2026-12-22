@@ -1,5 +1,5 @@
 /* Nutre. Na medida certa! — service worker (app shell offline) */
-const CACHE = 'nutre-shell-v6';
+const CACHE = 'nutre-shell-v7';
 const ASSETS = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   'assistant.js',
   'intents.js',
   'sheets.js',
+  'online.js',
   'actions.js',
   'manifest.webmanifest',
   'assets/art.svg',

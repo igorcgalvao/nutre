@@ -34,6 +34,8 @@ Abra `http://localhost:8080` em um navegador Chromium/Safari/Firefox recente.
   - `meia banana prata + 1 xícara de leite`
   - `100g de arroz, 1 concha de feijão e 1 bife`
 - O texto é interpretado em tempo real (após ~0,3 s) em linhas de ingredientes com quantidade e unidade. Unidades domésticas suportadas: `g`, `kg`, `ml`, `L`, unidade, porção, colher de sopa/chá/servir, xícara, copo, fatia, dente, punhado, pitada, lata, bife, filé, posta, pacote, pote, sachê, barra, tablete, quadrado, concha, garfada, ramo, cacho, rodela, espiga, gomo, pedaço, prato, caixa, garrafa, scoop, entre outras. Cada alimento tem porções padrão próprias (ex.: 1 banana = 70 g, 1 ovo = 50 g).
+- **Busca online de alimentos:** no formulário de refeição, no Catálogo ou quando a Nutri não reconhece um item, use **Buscar na internet**. O app consulta Open Food Facts e USDA FoodData Central direto do navegador, valida os valores por 100 g e permite escolher um resultado. O alimento escolhido é salvo em **Meus alimentos** (no seu dispositivo) e passa a funcionar offline no parser, no seletor e no diário.
+- **Meus alimentos:** alimentos personalizados (salvos pela busca online) ficam listados no topo do Catálogo, com macros por 100 g e opção de remover. Eles também vão no backup e são restaurados na importação.
 - Ajuste qualquer quantidade/unidade nas linhas geradas, ou edite o texto e deixe reinterpretar.
 - **Foto da refeição** (`Fotografar`): a imagem é redimensionada para até 900 px e comprimida em JPEG antes de ir para o IndexedDB. A foto aparece no cartão da refeição e no detalhe.
 - Ao salvar, a refeição entra no diário; opcionalmente **Guardar no catálogo** para repetir depois.
@@ -105,7 +107,7 @@ A Nutri funciona **localmente** (regras e o banco de alimentos do app), sem envi
   - **Só é acionada** quando a pergunta foge das regras locais — **exceto** quando há uma foto anexada: aí a nuvem é usada para a análise visual (se ativada com chave). O contexto enviado é um resumo compacto (metas, totais e refeições de hoje, média da semana, nomes do catálogo e resumo do perfil corporal: peso, altura, idade, sexo, IMC, % de gordura estimado, medidas, gasto diário e meta sugerida). **Sem foto anexada, nenhuma imagem é enviada.** Sua chave fica só neste navegador e vai apenas ao endpoint configurado.
   - **Atenção a CORS:** o provedor precisa permitir requisições do endereço onde o app está aberto. Chaves ficam salvas apenas neste navegador.
   - **Sugestão testada (Google Gemini):** endpoint `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` com modelo `gemini-3.5-flash-lite` (compatível com visão). Evite modelos que retornam erro de alta demanda (`gemini-helium`) ou que gastam o limite de tokens “pensando” e devolvem texto vazio. Respostas vazias agora mostram o motivo (ex.: limite de tamanho atingido ou bloqueio de conteúdo).
-- **Backup:** exportar um arquivo JSON com estado (metas, diário, perfil corporal e check-ins, catálogo, conversa, ajustes de IA) e fotos; importar depois em qualquer navegador. **Exporte antes de limpar os dados do navegador.**
+- **Backup:** exportar um arquivo JSON com estado (metas, diário, perfil corporal e check-ins, catálogo, **Meus alimentos**, conversa, ajustes de IA) e fotos; importar depois em qualquer navegador. **Exporte antes de limpar os dados do navegador.**
 - **Limpar tudo:** apaga estado (inclusive perfil corporal e check-ins) e todas as fotos após confirmação.
 
 ### 7. Sobre / privacidade
@@ -119,9 +121,10 @@ Na aba Ajustes há um cartão "Sobre" com o aviso de limites e privacidade.
 | --- | --- |
 | `index.html` | Shell do app, sprite SVG de ícones e ordem dos scripts |
 | `styles.css` | Design system completo (claro/escuro, responsivo desktop) |
-| `foods.js` | Banco com 143 alimentos (valores aproximados por 100 g/100 ml, base TACO/IBGE e USDA) |
+| `foods.js` | Banco com 145 alimentos (valores aproximados por 100 g/100 ml, base TACO/IBGE e USDA) + registro de alimentos personalizados |
 | `engine-core.js` | `NUTRE_ENGINE`: parser de texto, unidades, cálculo de macros/micros, resumos, insights e textos |
 | `body.js` | `NUTRE_BODY`: fórmulas aproximadas (US Navy, Deurenberg, Katch-McArdle, Mifflin-St Jeor), IMC, gasto diário, plano calórico e projeção até a meta |
+| `online.js` | `NUTRE.online`: busca de alimentos no Open Food Facts e USDA, validação e salvamento em **Meus alimentos** |
 | `app.js` | `NUTRE`: estado persistido, renderização das 6 abas (inclui Corpo), fotos (IndexedDB), chat com anexos |
 | `ops.js` | Mutações do diário com pilha de desfazer |
 | `assistant.js` | Orquestração da Nutri: regras locais, comandos, contexto corporal, anexos de foto (`image_url`) e IA na nuvem |
@@ -133,9 +136,9 @@ Na aba Ajustes há um cartão "Sobre" com o aviso de limites e privacidade.
 | `assets/` | Ícones e ilustração; `favicon.png` / `apple-touch-icon.png` |
 
 Estado no navegador:
-- `localStorage` → `nutre.diet.v1` (`{version, goals, meals, catalog, chat, settings:{ai}, body:{profile, entries}}`)
+- `localStorage` → `nutre.diet.v1` (`{version, goals, meals, catalog, customFoods, chat, settings:{ai}, body:{profile, entries}}`)
 - IndexedDB → banco `nutre-photos-v1`, store `photos` (fotos comprimidas: refeições `p_…`, catálogo `c_…`, check-ins corporais `b_…`, anexos de conversa `a_…`)
-- Cache Storage → `nutre-shell-v6` (arquivos do app para uso offline)
+- Cache Storage → `nutre-shell-v7` (arquivos do app para uso offline)
 
 ---
 
@@ -147,7 +150,8 @@ Estado no navegador:
 - **Dados locais:** diário, metas, perfil corporal, check-ins, catálogo, fotos, conversa e chave de IA ficam neste navegador/dispositivo. Limpar dados do site ou trocar de aparelho apaga tudo — use **Exportar backup**.
 - **IA na nuvem:** opcional, com sua chave; a qualidade e a disponibilidade dependem do provedor escolhido e da liberação de CORS. O contexto enviado é resumido, mas inclui nomes de refeições/alimentos, totais e dados corporais (peso, medidas, idade, sexo, estimativas); evite ativar em dispositivos compartilhados se isso for sensível. Chat com IA pode conter erros; vale checar as informações.
 - **Fotos:** ficam só no IndexedDB local (e no arquivo de backup quando você exporta). Com a IA na nuvem ativada, **uma foto só é enviada quando você a anexa na conversa e envia a mensagem** — aí a imagem comprimida em base64 segue para o provedor que você configurou. Fotos corporais são dados sensíveis: confira a política de privacidade do provedor antes. No modo local, nenhuma imagem é analisada.
-- **Offline:** o app shell abre sem rede e todas as funções locais (diário, corpo, cálculos, fotos e Nutri local) continuam; a IA na nuvem, naturalmente, precisa de conexão.
+- **Busca online:** consulta APIs públicas de terceiros (Open Food Facts e USDA FoodData Central) só quando você digita e busca; os valores vêm de rótulos/consumidores ou bases públicas, podem estar incompletos ou divergentes e são aproximados por 100 g. Confira o rótulo do produto e ajuste quantidade/unidade. O alimento salvo fica apenas no seu dispositivo. Sem internet, a busca avisa e o restante do app continua local.
+- **Offline:** o app shell abre sem rede e todas as funções locais (diário, corpo, cálculos, fotos, **Meus alimentos** e Nutri local) continuam; a IA na nuvem e a busca online de novos alimentos, naturalmente, precisam de conexão.
 
 ---
 
@@ -158,7 +162,8 @@ Estado no navegador:
 3. Resumos → alterne Semana/Mês e navegue com as setas; use **Copiar resumo**.
 4. Corpo → **Perfil e objetivo** (sexo, idade, altura, objetivo, atividade, ritmo, meta de % de gordura) → **Novo check-in** com peso, cintura, pescoço (e quadril, se feminino) e fotos de frente/lado/costas → veja a estimativa, o plano de calorias e **Aplicar como meta diária**.
 5. Nutri → `Qual meu percentual de gordura?`; `Quantas calorias diárias eu preciso alcançar para meu objetivo de diminuir minha porcentagem de gordura?`; toque em **Aplicar como meta**. Depois use o botão de câmera para anexar uma foto: sem IA na nuvem ela avisa que não analisa imagens; com IA configurada e chave, envia a imagem ao provedor e mostra a resposta.
-6. Ajustes → `Exportar backup` → `Limpar tudo` → `Importar backup` e confira se diário, catálogo, fotos, perfil corporal, check-ins e metas voltaram.
+6. Ajustes → `Exportar backup` → `Limpar tudo` → `Importar backup` e confira se diário, catálogo, **Meus alimentos**, fotos, perfil corporal, check-ins e metas voltaram.
+7. Diário → `Registrar refeição` → `Buscar alimento na internet` → busque `chocolate em pó` → `Salvar e usar` → confira o item na refeição e depois em Catálogo → **Meus alimentos**. Recarregue a página e teste `2 colheres de sopa de chocolate em pó com 33% de cacau` no texto livre.
 
 ---
 
